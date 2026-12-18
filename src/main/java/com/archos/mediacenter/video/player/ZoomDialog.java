@@ -17,19 +17,6 @@ import androidx.appcompat.app.AlertDialog;
 
 import com.archos.mediacenter.video.R;
 
-/**
- * Picture size on top of the selected video format, in 1% steps: proportional zoom (never
- * distorts), then width and height stretch (change the picture shape on purpose), see
- * SurfaceController.setZoomPercent() and setStretchPercent(). Used by the phone/tablet overflow
- * menu, the format button long press and the TV Format menu. The dialog is not dimmed and sits at
- * the top so the picture stays visible while adjusting.
- *
- * Fully operable without touch (TV remote, or keyboard/D-pad on the phone/tablet UI): only the
- * seekbars take the focus, left/right change the focused value by 1% (key repeat when held),
- * up/down move between rows and to Reset/OK, the focus starts on Zoom. While the dialog has the
- * focus the player shortcuts do not reach the player, so the same keys work here on the focused
- * row: -/+ (also W/E, keypad) step it, Backspace resets it.
- */
 public class ZoomDialog extends AlertDialog {
 
     private static final int ROW_ZOOM = 0;
@@ -37,7 +24,7 @@ public class ZoomDialog extends AlertDialog {
     private static final int ROW_HEIGHT = 2;
 
     private final SurfaceController mSurfaceController;
-    private final Runnable mOnZoomChanged; // shows the format/zoom OSD on each change
+    private final Runnable mOnZoomChanged;
     private final SeekBar[] mSeekBars = new SeekBar[3];
     private final TextView[] mValues = new TextView[3];
     private boolean mUpdating = false;
@@ -49,10 +36,6 @@ public class ZoomDialog extends AlertDialog {
         init(context);
     }
 
-    /**
-     * "Zoom 134% · Height 115%": the adjustments that differ from 100%, or null when there is
-     * none. Shared by the format OSD and the TV Format menu item.
-     */
     public static String pictureSizeText(Context context, SurfaceController surfaceController) {
         String text = null;
         text = append(context, text, surfaceController.getZoomPercent(), R.string.zoom_osd);
@@ -67,7 +50,7 @@ public class ZoomDialog extends AlertDialog {
         return text == null ? part : context.getString(R.string.format_zoom_osd, text, part);
     }
 
-    @SuppressLint("InflateParams") // Custom content view for AlertDialog.setView() has no parent container at inflation
+    @SuppressLint("InflateParams")
     private void init(Context context) {
         getWindow().clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
         getWindow().getAttributes().gravity = Gravity.TOP;
@@ -81,8 +64,8 @@ public class ZoomDialog extends AlertDialog {
         initRow(view.findViewById(R.id.zoom_row_height), ROW_HEIGHT, R.string.zoom_height);
 
         setButton(DialogInterface.BUTTON_POSITIVE, context.getString(android.R.string.ok), (DialogInterface.OnClickListener) null);
-        // Listener set in onStart() so Reset does not dismiss the dialog.
         setButton(DialogInterface.BUTTON_NEUTRAL, context.getString(R.string.zoom_reset), (DialogInterface.OnClickListener) null);
+        setButton(DialogInterface.BUTTON_NEGATIVE, "2.39 Crop", (DialogInterface.OnClickListener) null);
         setCancelable(true);
         setCanceledOnTouchOutside(true);
     }
@@ -113,6 +96,11 @@ public class ZoomDialog extends AlertDialog {
         super.onStart();
         getButton(DialogInterface.BUTTON_NEUTRAL).setOnClickListener(v -> {
             mSurfaceController.resetPictureSize();
+            refresh();
+            if (mOnZoomChanged != null) mOnZoomChanged.run();
+        });
+        getButton(DialogInterface.BUTTON_NEGATIVE).setOnClickListener(v -> {
+            mSurfaceController.toggleCenterCrop239();
             refresh();
             if (mOnZoomChanged != null) mOnZoomChanged.run();
         });
