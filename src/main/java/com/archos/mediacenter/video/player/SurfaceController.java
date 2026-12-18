@@ -516,4 +516,5 @@ public class SurfaceController {
  public int getMarginTop() { return mMarginTop; }
  public int getVideoBoxTop() { return mVideoBoxTop; }
  public int getVideoBoxLeft() { return mVideoBoxLeft; }
+    }
 
